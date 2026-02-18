@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexData — Data Catalog Platform</title>
+    <style>
+        /* ─── Reset & Base ─── */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+        /* ─── Header ─── */
+        header { background: linear-gradient(135deg, #1a1a2e, #16213e); color: #fff; padding: 0.8rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); position: sticky; top: 0; z-index: 100; }
+        header h1 { font-size: 1.4rem; letter-spacing: 1px; }
+        header h1 span { color: #00d2ff; }
+        nav a { color: #ccc; text-decoration: none; margin-left: 1.5rem; font-size: 0.9rem; padding: 4px 0; border-bottom: 2px solid transparent; transition: all .2s; cursor: pointer; }
+        nav a:hover, nav a.active { color: #fff; border-bottom-color: #00d2ff; }
+
+        /* ─── Layout ─── */
+        .container { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+        .section { background: #fff; border-radius: 12px; padding: 1.5rem 2rem; margin-bottom: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        .section h2 { margin-bottom: 1rem; font-size: 1.2rem; color: #16213e; }
+        .hidden { display: none !important; }
+
+        /* ─── Stats Bar ─── */
+        .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: #fff; border-radius: 12px; padding: 1.2rem; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        .stat-card .number { font-size: 2rem; font-weight: 700; color: #0f3460; }
+        .stat-card .label { font-size: 0.85rem; color: #888; margin-top: 0.3rem; }
+
+        /* ─── Search ─── */
+        .search-row { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+        .search-row input[type="text"] { flex: 1; min-width: 200px; padding: 10px 14px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 15px; transition: border-color .2s; }
+        .search-row input[type="text"]:focus { outline: none; border-color: #00d2ff; }
+        .search-row select { padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; background: #fff; cursor: pointer; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s; }
+        .btn-primary { background: linear-gradient(135deg, #0f3460, #16213e); color: #fff; }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-success { background: linear-gradient(135deg, #1a8a5c, #16a34a); color: #fff; }
+        .btn-success:hover { opacity: 0.9; }
+        .btn-outline { background: transparent; border: 2px solid #0f3460; color: #0f3460; }
+        .btn-outline:hover { background: #0f3460; color: #fff; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        /* ─── Cards Grid ─── */
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+        .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); transition: transform .2s, box-shadow .2s; border: 1px solid #eee; }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,.12); }
+        .card-top { padding: 1rem 1.2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f0f0f0; }
+        .card-top .filename { font-weight: 600; font-size: 0.95rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .card-body { padding: 1rem 1.2rem; }
+        .card-body p { font-size: 0.88rem; color: #555; line-height: 1.5; margin-bottom: 0.8rem; }
+        .card-footer { padding: 0.6rem 1.2rem; border-top: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; }
+
+        /* ─── Badges ─── */
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .badge-image { background: #dcfce7; color: #166534; }
+        .badge-audio { background: #dbeafe; color: #1e40af; }
+        .badge-video { background: #fce7f3; color: #9d174d; }
+        .badge-text { background: #ffedd5; color: #c2410c; }
+        .badge-lidar { background: #ede9fe; color: #5b21b6; }
+        .badge-other { background: #f3f4f6; color: #4b5563; }
+
+        /* ─── Tags ─── */
+        .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+        .tag { background: #f0f2f5; color: #444; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; }
+        .tag.warn { background: #fef3cd; color: #856404; }
+
+        /* ─── Upload Area ─── */
+        .upload-area { border: 2px dashed #ccc; border-radius: 12px; padding: 2rem; text-align: center; transition: all .2s; cursor: pointer; position: relative; }
+        .upload-area:hover, .upload-area.dragover { border-color: #00d2ff; background: #f0faff; }
+        .upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .upload-area .icon { font-size: 2.5rem; color: #ccc; }
+        .upload-area p { margin-top: 0.5rem; color: #888; font-size: 0.9rem; }
+        .file-list { margin-top: 1rem; text-align: left; }
+        .file-list .file-item { padding: 6px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.9rem; display: flex; justify-content: space-between; }
+        .dataset-name-row { display: flex; gap: 10px; margin-top: 1rem; align-items: center; flex-wrap: wrap; }
+        .dataset-name-row input { flex: 1; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; min-width: 200px; }
+
+        /* ─── Ingest Results ─── */
+        #ingestResult { margin-top: 1rem; }
+        .result-banner { padding: 1rem; border-radius: 8px; font-weight: 600; }
+        .result-success { background: #d1fae5; color: #065f46; }
+        .result-error { background: #fee2e2; color: #991b1b; }
+
+        /* ─── Request Modal ─── */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; justify-content: center; align-items: center; z-index: 200; }
+        .modal { background: #fff; border-radius: 12px; padding: 2rem; max-width: 500px; width: 90%; }
+        .modal h3 { margin-bottom: 1rem; }
+        .modal textarea { width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; min-height: 80px; resize: vertical; }
+        .modal .actions { margin-top: 1rem; display: flex; gap: 10px; justify-content: flex-end; }
+
+        /* ─── Pipeline Viz ─── */
+        .pipeline { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: 1rem 0; }
+        .pipeline-step { background: #f8f9fa; border: 2px solid #e0e0e0; border-radius: 10px; padding: 0.8rem 1.2rem; text-align: center; min-width: 130px; flex-shrink: 0; }
+        .pipeline-step.active { border-color: #00d2ff; background: #f0faff; }
+        .pipeline-step.done { border-color: #16a34a; background: #f0fdf4; }
+        .pipeline-step .step-icon { font-size: 1.5rem; }
+        .pipeline-step .step-label { font-size: 0.8rem; margin-top: 4px; font-weight: 600; }
+        .pipeline-arrow { font-size: 1.5rem; color: #ccc; padding: 0 4px; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+    <h1><span>Nex</span>Data Catalog</h1>
+    <nav>
+        <a class="active" onclick="showView('dashboard', this)">Dashboard</a>
+        <a onclick="showView('browse', this)">Browse &amp; Search</a>
+        <a onclick="showView('upload', this)">Upload / Ingest</a>
+        <a onclick="showView('pipeline', this)">Pipeline Demo</a>
+    </nav>
+</header>
+
+<div class="container">
+
+    <!-- DASHBOARD VIEW -->
+    <div id="view-dashboard">
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-card"><div class="number" id="statAssets">-</div><div class="label">Total Assets</div></div>
+            <div class="stat-card"><div class="number" id="statDatasets">-</div><div class="label">Datasets</div></div>
+            <div class="stat-card"><div class="number" id="statImages">-</div><div class="label">Images</div></div>
+            <div class="stat-card"><div class="number" id="statAudio">-</div><div class="label">Audio</div></div>
+            <div class="stat-card"><div class="number" id="statVideo">-</div><div class="label">Video</div></div>
+            <div class="stat-card"><div class="number" id="statText">-</div><div class="label">Text/Data</div></div>
+        </div>
+        <div class="section">
+            <h2>Recent Assets</h2>
+            <div id="recentAssets" class="results-grid"><p style="color:#888">Loading...</p></div>
+        </div>
+    </div>
+
+    <!-- BROWSE VIEW -->
+    <div id="view-browse" class="hidden">
+        <div class="section">
+            <h2>Search &amp; Filter</h2>
+            <div class="search-row">
+                <input type="text" id="searchInput" placeholder="Search: 'traffic', 'speech', 'urban', 'dashcam'..." onkeydown="if(event.key==='Enter') doSearch()">
+                <select id="modalityFilter">
+                    <option value="">All Modalities</option>
+                    <option value="image">Image</option>
+                    <option value="audio">Audio</option>
+                    <option value="video">Video</option>
+                    <option value="text">Text</option>
+                    <option value="lidar">LiDAR</option>
+                </select>
+                <button class="btn btn-primary" onclick="doSearch()">Search</button>
+                <button class="btn btn-outline" onclick="document.getElementById('searchInput').value='';doSearch()">Show All</button>
+            </div>
+        </div>
+        <div id="searchResults" class="results-grid" style="margin-top: 0.5rem;"></div>
+        <p id="noResults" class="hidden" style="text-align:center; color:#888; margin-top:2rem;">No assets match your search.</p>
+    </div>
+
+    <!-- UPLOAD VIEW -->
+    <div id="view-upload" class="hidden">
+        <div class="section">
+            <h2>Ingest New Dataset</h2>
+            <p style="color:#666; margin-bottom:1rem;">Upload files to automatically classify, tag, and index them. Supports images, audio, video, text, LiDAR, and more.</p>
+            <div class="upload-area" id="dropZone">
+                <input type="file" id="fileInput" multiple onchange="updateFileList()">
+                <div class="icon">&#128193;</div>
+                <p>Drag &amp; drop files here, or click to browse</p>
+            </div>
+            <div class="file-list" id="selectedFiles"></div>
+            <div class="dataset-name-row">
+                <label style="font-weight:600;">Dataset Name:</label>
+                <input type="text" id="datasetName" placeholder="e.g. urban-driving-jan-2026" value="">
+                <button class="btn btn-success" onclick="ingestFiles()" id="ingestBtn">Process &amp; Ingest</button>
+            </div>
+            <div id="ingestResult"></div>
+        </div>
+
+        <div class="section" id="ingestDetails" style="display:none;">
+            <h2>Ingestion Results</h2>
+            <div id="ingestResultGrid" class="results-grid"></div>
+        </div>
+    </div>
+
+    <!-- PIPELINE DEMO VIEW -->
+    <div id="view-pipeline" class="hidden">
+        <div class="section">
+            <h2>Auto-Classification Pipeline (Demo)</h2>
+            <p style="color:#666; margin-bottom:1rem;">This shows the processing stages each asset goes through during ingestion.</p>
+            <div class="pipeline" id="pipelineViz">
+                <div class="pipeline-step" id="ps1"><div class="step-icon">&#128229;</div><div class="step-label">File Upload</div></div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-step" id="ps2"><div class="step-icon">&#128269;</div><div class="step-label">Metadata Extract</div></div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-step" id="ps3"><div class="step-icon">&#129302;</div><div class="step-label">AI Tagging<br><small>CLIP / Whisper / LLM</small></div></div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-step" id="ps4"><div class="step-icon">&#9989;</div><div class="step-label">Quality Check</div></div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-step" id="ps5"><div class="step-icon">&#128202;</div><div class="step-label">Index (FAISS)</div></div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-step" id="ps6"><div class="step-icon">&#128450;</div><div class="step-label">Catalog Ready</div></div>
+            </div>
+            <button class="btn btn-primary" onclick="runPipelineDemo()" style="margin-top:1rem;">&#9654; Run Pipeline Demo</button>
+            <div id="pipelineLog" style="margin-top:1rem; font-family: monospace; font-size: 0.85rem; background: #1a1a2e; color: #0f0; border-radius: 8px; padding: 1rem; max-height: 300px; overflow-y: auto; white-space: pre-wrap; display:none;"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- REQUEST MODAL -->
+<div id="requestModal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+        <h3>Request Dataset Subset</h3>
+        <p style="margin-bottom:1rem; color:#666;">Describe the subset you need and a PM will review your request.</p>
+        <textarea id="requestNote" placeholder="e.g. 500 urban driving images, no signage, min 1920x1080..."></textarea>
+        <div class="actions">
+            <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-success" onclick="submitRequest()">Submit Request</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = "";  // Same origin
+
+// ─── View Switching ───
+let currentView = "dashboard";
+function showView(name, el) {
+    ["dashboard", "browse", "upload", "pipeline"].forEach(function(v) {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
+    });
+    document.querySelectorAll("nav a").forEach(function(a) { a.classList.remove("active"); });
+    if (el) el.classList.add("active");
+    currentView = name;
+    if (name === "dashboard") loadDashboard();
+    if (name === "browse") doSearch();
+}
+
+// ─── Dashboard ───
+async function loadDashboard() {
+    try {
+        var statsRes = await fetch(API + "/api/stats");
+        var assetsRes = await fetch(API + "/api/assets");
+        var stats = await statsRes.json();
+        var allAssets = await assetsRes.json();
+
+        document.getElementById("statAssets").textContent = stats.total_assets;
+        document.getElementById("statDatasets").textContent = stats.total_datasets;
+        document.getElementById("statImages").textContent = (stats.modalities && stats.modalities.image) || 0;
+        document.getElementById("statAudio").textContent = (stats.modalities && stats.modalities.audio) || 0;
+        document.getElementById("statVideo").textContent = (stats.modalities && stats.modalities.video) || 0;
+        document.getElementById("statText").textContent = (stats.modalities && stats.modalities.text) || 0;
+
+        renderCards(allAssets.slice(-12), "recentAssets");
+    } catch (e) {
+        document.getElementById("recentAssets").innerHTML = '<p style="color:red;">Could not connect to backend. Is the server running on port 8000?</p>';
+    }
+}
+
+// ─── Search ───
+async function doSearch() {
+    var query = document.getElementById("searchInput").value;
+    var modality = document.getElementById("modalityFilter").value;
+    var container = document.getElementById("searchResults");
+    var noRes = document.getElementById("noResults");
+
+    var url = API + "/api/search?query=" + encodeURIComponent(query);
+    if (modality) url += "&modality=" + encodeURIComponent(modality);
+
+    try {
+        var res = await fetch(url);
+        var data = await res.json();
+        noRes.classList.toggle("hidden", data.length > 0);
+        renderCards(data, "searchResults");
+    } catch (e) {
+        container.innerHTML = '<p style="color:red;">Backend not reachable.</p>';
+    }
+}
+
+// ─── Card Rendering ───
+function renderCards(list, containerId) {
+    var container = document.getElementById(containerId);
+    if (!list || list.length === 0) {
+        container.innerHTML = '<p style="color:#888;">No assets to display. Upload some files first!</p>';
+        return;
+    }
+    container.innerHTML = list.map(function(a) {
+        var badgeClass = "badge-" + (a.modality || "other");
+        var tagsHtml = (a.tags || []).map(function(t) {
+            var isWarn = a.quality_flags && a.quality_flags.indexOf(t) >= 0;
+            return '<span class="tag' + (isWarn ? ' warn' : '') + '">' + t + '</span>';
+        }).join("");
+        var sizeStr = a.file_size_bytes > 0 ? formatBytes(a.file_size_bytes) : "0 B (stub)";
+        return '<div class="card">' +
+            '<div class="card-top">' +
+                '<span class="filename" title="' + a.filename + '">' + a.filename + '</span>' +
+                '<span class="badge ' + badgeClass + '">' + a.modality + '</span>' +
+            '</div>' +
+            '<div class="card-body">' +
+                '<p>' + a.summary + '</p>' +
+                '<div class="tags">' + tagsHtml + '</div>' +
+            '</div>' +
+            '<div class="card-footer">' +
+                '<span style="font-size:0.8rem; color:#888;">' + sizeStr + ' &middot; ' + (a.dataset_name || '') + '</span>' +
+                '<button class="btn btn-outline btn-sm" onclick="openRequest(\'' + a.id + '\',\'' + a.filename + '\')">Request</button>' +
+            '</div>' +
+        '</div>';
+    }).join("");
+}
+
+function formatBytes(b) {
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+    return (b / 1048576).toFixed(1) + " MB";
+}
+
+// ─── Upload / Ingest ───
+function updateFileList() {
+    var files = document.getElementById("fileInput").files;
+    var container = document.getElementById("selectedFiles");
+    if (files.length === 0) { container.innerHTML = ""; return; }
+    var html = "";
+    for (var i = 0; i < files.length; i++) {
+        html += '<div class="file-item"><span>' + files[i].name + '</span><span style="color:#888">' + formatBytes(files[i].size) + '</span></div>';
+    }
+    container.innerHTML = html;
+    var nameInput = document.getElementById("datasetName");
+    if (!nameInput.value) {
+        nameInput.value = "dataset-" + new Date().toISOString().slice(0, 10);
+    }
+}
+
+async function ingestFiles() {
+    var files = document.getElementById("fileInput").files;
+    var name = document.getElementById("datasetName").value.trim() || "unnamed-" + Date.now();
+    var resultDiv = document.getElementById("ingestResult");
+
+    if (files.length === 0) {
+        resultDiv.innerHTML = '<div class="result-banner result-error">Please select files first.</div>';
+        return;
+    }
+
+    document.getElementById("ingestBtn").disabled = true;
+    document.getElementById("ingestBtn").textContent = "Processing...";
+    resultDiv.innerHTML = '<div class="result-banner" style="background:#e0f2fe; color:#0369a1;">Uploading ' + files.length + ' file(s)...</div>';
+
+    var formData = new FormData();
+    for (var i = 0; i < files.length; i++) formData.append("files", files[i]);
+
+    try {
+        var res = await fetch(API + "/api/ingest/" + encodeURIComponent(name), { method: "POST", body: formData });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        var data = await res.json();
+
+        resultDiv.innerHTML = '<div class="result-banner result-success">Processed ' + data.assets_processed + ' files into dataset "' + data.dataset_name + '" (ID: ' + data.dataset_id.slice(0,8) + '...)</div>';
+
+        document.getElementById("ingestDetails").style.display = "block";
+        renderCards(data.details, "ingestResultGrid");
+    } catch (e) {
+        resultDiv.innerHTML = '<div class="result-banner result-error">Error: ' + e.message + '</div>';
+    } finally {
+        document.getElementById("ingestBtn").disabled = false;
+        document.getElementById("ingestBtn").textContent = "Process & Ingest";
+    }
+}
+
+// Drag & Drop
+var dropZone = document.getElementById("dropZone");
+dropZone.addEventListener("dragover", function(e) { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", function() { dropZone.classList.remove("dragover"); });
+dropZone.addEventListener("drop", function(e) {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    document.getElementById("fileInput").files = e.dataTransfer.files;
+    updateFileList();
+});
+
+// ─── Request Modal ───
+var requestAssetId = null;
+function openRequest(id, filename) {
+    requestAssetId = id;
+    document.getElementById("requestNote").value = "";
+    document.getElementById("requestNote").placeholder = 'Describe your requirements for "' + filename + '"...';
+    document.getElementById("requestModal").classList.remove("hidden");
+}
+
+function closeModal() {
+    document.getElementById("requestModal").classList.add("hidden");
+}
+
+async function submitRequest() {
+    var note = document.getElementById("requestNote").value;
+    try {
+        var res = await fetch(API + "/api/request", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ asset_ids: [requestAssetId], note: note })
+        });
+        var data = await res.json();
+        alert("Request submitted! ID: " + data.request_id + "\n" + data.message);
+        closeModal();
+    } catch (e) {
+        alert("Error: " + e.message);
+    }
+}
+
+// ─── Pipeline Demo ───
+async function runPipelineDemo() {
+    var log = document.getElementById("pipelineLog");
+    log.style.display = "block";
+    log.textContent = "";
+
+    var steps = ["ps1", "ps2", "ps3", "ps4", "ps5", "ps6"];
+    var labels = [
+        "Receiving file upload...",
+        "Extracting metadata (filename, extension, size, folder)...",
+        "Running AI models:\n   CLIP for image classification\n   Whisper for audio transcription\n   LLM for text summarization",
+        "Quality checks:\n   Resolution validation\n   Watermark detection\n   Rule compliance check",
+        "Building vector embeddings and indexing in FAISS...",
+        "Asset indexed and available in catalog!"
+    ];
+
+    steps.forEach(function(s) { document.getElementById(s).classList.remove("active", "done"); });
+
+    for (var i = 0; i < steps.length; i++) {
+        document.getElementById(steps[i]).classList.add("active");
+        log.textContent += "\n[Step " + (i + 1) + "] " + labels[i] + "\n";
+        log.scrollTop = log.scrollHeight;
+        await sleep(1200);
+        document.getElementById(steps[i]).classList.remove("active");
+        document.getElementById(steps[i]).classList.add("done");
+    }
+    log.textContent += "\nPipeline complete. Asset is now searchable in the catalog.\n";
+    log.scrollTop = log.scrollHeight;
+}
+
+function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+
+// ─── Init ───
+loadDashboard();
+</script>
+</body>
+</html>
